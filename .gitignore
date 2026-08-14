@@ -1,0 +1,58 @@
+# --- Secretos / credenciales (NUNCA subir) ---
+Docs/usuarios-alto-chori.txt
+backend/seed_users.py
+backend/app/desktop/credentials.py
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.*.example
+*.pem
+*.key
+
+# --- Builds / instaladores / descargador ---
+backend/dist/
+backend/build/
+desktop/release/
+desktop/dist/
+**/*.exe
+**/*.msi
+**/*.dmg
+**/*.AppImage
+**/*.blockmap
+!**/.gitkeep
+
+# --- Dependencias ---
+**/node_modules/
+**/venv/
+**/.venv/
+frontend/dist/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Datos locales / DB ---
+*.db
+*.sqlite
+*.sqlite3
+
+# --- OS / logs / IDE ---
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# --- Scripts locales que parchean la app instalada ---
+scripts/patch-*.ps1
+scripts/recover-*.ps1
+scripts/restore-*.ps1
+scripts/reinstall-*.ps1
+scripts/find-*.ps1
+scripts/audit-*.ps1
+scripts/check-recycle*.ps1
+scripts/wipe-*.ps1

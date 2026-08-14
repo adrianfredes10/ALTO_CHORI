@@ -1,0 +1,160 @@
+# Alto Chori — Cursor Context
+
+## Qué es este proyecto
+
+Sistema administrativo gastronómico interno para un local de choripanes.
+Panel único para Admin, Cajero y Cocinero. Sin frontend cliente.
+Los clientes del local usan QR → Linktree → PDF carta o WhatsApp.
+
+---
+
+## Stack
+
+**Frontend:** Next.js 14 App Router · TypeScript strict · Tailwind CSS · shadcn/ui · Zustand · React Hook Form + Zod · Socket.IO client  
+**Backend:** FastAPI · Python 3.12 · PostgreSQL 15 · SQLAlchemy 2.0 · Alembic · JWT · Socket.IO · Docker  
+**Deploy:** Vercel (frontend) + Railway (backend + PostgreSQL managed)
+
+---
+
+## Estructura del monorepo
+
+```
+alto-chori/
+├── frontend/          Next.js
+├── backend/           FastAPI
+├── docker-compose.yml desarrollo local
+└── .cursorrules       este archivo
+```
+
+---
+
+## Roles y permisos
+
+| Rol | Accede a |
+|---|---|
+| ADMIN | Todo |
+| CASHIER | /caja — crear y editar pedidos |
+| COOK | /cocina — ver y cambiar estados |
+
+Redirección post-login:
+- ADMIN → `/admin/dashboard`
+- CASHIER → `/admin/caja`
+- COOK → `/admin/cocina`
+
+---
+
+## Modelos de datos clave
+
+```
+users          → id, name, email, password_hash, role, is_active
+products       → id, name, price, active
+ingredients    → id, name, stock, unit, minimum_stock
+product_ingredients → product_id, ingredient_id, quantity
+orders         → id, customer_name, order_type, payment_method, status, total, created_at, created_date
+order_items    → id, order_id, product_id, quantity, subtotal
+order_item_modifiers → id, order_item_id, ingredient_id, action (ADD|REMOVE)
+```
+
+Enums:
+- `Role`: ADMIN | CASHIER | COOK
+- `OrderStatus`: NEW | PREPARING | FINISHED
+- `OrderType`: LOCAL | DELIVERY
+- `PaymentMethod`: CASH | QR
+- `ModifierAction`: ADD | REMOVE
+
+---
+
+## WebSocket — eventos realtime
+
+| Evento | Quién emite | Quién recibe |
+|---|---|---|
+| `order:created` | backend al crear pedido | cocina + dashboard |
+| `order:status_changed` | backend al cambiar estado | caja + dashboard |
+| `stock:alert` | backend si stock < mínimo | dashboard |
+
+Rooms: `room:cashier` · `room:cook` · `room:admin`  
+Conexión WS valida JWT antes de aceptar.
+
+---
+
+## Colores y tokens UI
+
+```
+Fondo:          #0D0D0F
+Superficie 2:   #141417
+Superficie 3:   #1C1C21
+Acento:         #F97316  (naranja)
+Success:        #22C55E
+Warning:        #EAB308
+Danger:         #EF4444
+Texto primario: #F5F5F5
+Texto muted:    #9CA3AF
+```
+
+Fuentes: `Space Grotesk` (headings) · `Inter` (body) · `JetBrains Mono` (precios/números)
+
+---
+
+## Convenciones de código
+
+### TypeScript
+- Cero `any`. Si falta un tipo, agregarlo a `types/index.ts`
+- Todos los DTOs definidos como interfaces en `types/index.ts`
+- Zod schema en todos los forms
+
+### Componentes React
+- Máximo 150 líneas por componente
+- Si supera → extraer sub-componente
+- `React.memo` obligatorio en `KitchenCard` y `ProductCard`
+- Zustand con selectors específicos: `useStore(s => s.campo)` — nunca `useStore()`
+- Nunca mutar estado de Zustand directamente — siempre usar las acciones del store
+- Nunca poner lógica de negocio en componentes — va en custom hooks o stores
+- Todo listener de WebSocket debe limpiarse en el `return` del `useEffect` (cleanup obligatorio)
+
+### Backend Python
+- Cada endpoint protegido con `Depends(get_current_user)` mínimo
+- Roles con `Depends(require_roles([Role.ADMIN]))` cuando aplica
+- Lógica de negocio en `services/` — nunca en routers
+- Transacciones DB en `order_service`: todo en `with db.begin():`
+- Soft delete siempre — nunca DELETE físico en users ni products
+
+### Errores
+- Backend: `HTTPException` con `detail` descriptivo
+- Frontend: toast de error en todas las mutations, nunca silenciar
+
+---
+
+## Flujo crítico: crear pedido
+
+```
+1. POST /api/orders
+2. Validar productos activos
+3. Calcular subtotales y total
+4. Guardar Order → OrderItems → OrderItemModifiers (transacción)
+5. Descontar stock por ProductIngredients
+   (considerar modificadores ADD/REMOVE del pedido)
+6. Check si ingrediente quedó bajo minimum_stock
+7. emit order:created → room:cook + room:admin
+8. Si alerta stock → emit stock:alert → room:admin
+9. Return Order completo
+```
+
+---
+
+## Archivos de referencia en el proyecto
+
+- `SDD.md` — diseño completo del sistema
+- `openapi.yaml` — spec completa de la API
+- `types/index.ts` — todos los tipos TypeScript
+- `store/*.ts` — estado global por dominio
+
+---
+
+## Lo que NO existe en v1
+
+- Frontend cliente (carta digital, pedido online)
+- Integración WhatsApp API
+- Facturación / AFIP
+- Multi-sucursal
+- Refresh token automático
+- Tests automatizados

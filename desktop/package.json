@@ -1,0 +1,67 @@
+{
+  "name": "alto-chori-desktop",
+  "version": "1.0.3",
+  "description": "Alto Chori - App de escritorio",
+  "main": "electron/main.cjs",
+  "author": "Alto Chori",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "dist:dir": "electron-builder --win --dir"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.altochori.desktop",
+    "productName": "Alto Chori",
+    "directories": {
+      "output": "release"
+    },
+    "compression": "maximum",
+    "electronLanguages": ["es", "es-419", "en-US"],
+    "files": [
+      "electron/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "../frontend/dist",
+        "to": "app",
+        "filter": [
+          "**/*",
+          "!**/*.map"
+        ]
+      },
+      {
+        "from": "../backend/dist",
+        "to": "backend",
+        "filter": ["altochori-server.exe"]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Alto Chori"
+    },
+    "publish": {
+      "provider": "generic",
+      "url": "https://TU-SERVIDOR.com/alto-chori/releases/"
+    }
+  }
+}

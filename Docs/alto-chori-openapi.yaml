@@ -1,0 +1,973 @@
+openapi: 3.1.0
+info:
+  title: Alto Chori — API
+  version: 1.0.0
+  description: Sistema administrativo gastronómico interno
+
+servers:
+  - url: http://localhost:8000
+    description: Desarrollo local
+  - url: https://alto-chori.railway.app
+    description: Producción Railway
+
+tags:
+  - name: auth
+  - name: products
+  - name: ingredients
+  - name: orders
+  - name: kitchen
+  - name: stock
+  - name: dashboard
+  - name: history
+  - name: users
+
+# ─────────────────────────────────────────
+# SECURITY SCHEMES
+# ─────────────────────────────────────────
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    # ── Enums ──────────────────────────────
+    Role:
+      type: string
+      enum: [ADMIN, CASHIER, COOK]
+
+    OrderStatus:
+      type: string
+      enum: [NEW, PREPARING, FINISHED]
+
+    OrderType:
+      type: string
+      enum: [LOCAL, DELIVERY]
+
+    PaymentMethod:
+      type: string
+      enum: [CASH, QR]
+
+    ModifierAction:
+      type: string
+      enum: [ADD, REMOVE]
+
+    # ── Auth ───────────────────────────────
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+
+    LoginResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          default: bearer
+        role:
+          $ref: '#/components/schemas/Role'
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    # ── Users ──────────────────────────────
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/Role'
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+
+    CreateUserRequest:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        role:
+          $ref: '#/components/schemas/Role'
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        is_active:
+          type: boolean
+
+    # ── Ingredients ────────────────────────
+    Ingredient:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        stock:
+          type: number
+          format: float
+        unit:
+          type: string
+          description: unidad | kg | litro
+        minimum_stock:
+          type: number
+          format: float
+        is_critical:
+          type: boolean
+          description: stock <= minimum_stock
+        created_at:
+          type: string
+          format: date-time
+
+    CreateIngredientRequest:
+      type: object
+      required: [name, stock, unit, minimum_stock]
+      properties:
+        name:
+          type: string
+        stock:
+          type: number
+          format: float
+          minimum: 0
+        unit:
+          type: string
+        minimum_stock:
+          type: number
+          format: float
+          minimum: 0
+
+    UpdateIngredientRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        unit:
+          type: string
+        minimum_stock:
+          type: number
+          format: float
+
+    # ── Products ───────────────────────────
+    ProductIngredient:
+      type: object
+      properties:
+        ingredient_id:
+          type: string
+          format: uuid
+        ingredient_name:
+          type: string
+        quantity:
+          type: number
+          format: float
+        unit:
+          type: string
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        price:
+          type: number
+          format: float
+        active:
+          type: boolean
+        ingredients:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductIngredient'
+        created_at:
+          type: string
+          format: date-time
+
+    CreateProductRequest:
+      type: object
+      required: [name, price]
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+          format: float
+          minimum: 0
+        ingredients:
+          type: array
+          items:
+            type: object
+            required: [ingredient_id, quantity]
+            properties:
+              ingredient_id:
+                type: string
+                format: uuid
+              quantity:
+                type: number
+                format: float
+
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+          format: float
+        active:
+          type: boolean
+        ingredients:
+          type: array
+          items:
+            type: object
+            properties:
+              ingredient_id:
+                type: string
+                format: uuid
+              quantity:
+                type: number
+                format: float
+
+    # ── Orders ─────────────────────────────
+    OrderItemModifier:
+      type: object
+      properties:
+        ingredient_id:
+          type: string
+          format: uuid
+        ingredient_name:
+          type: string
+        action:
+          $ref: '#/components/schemas/ModifierAction'
+
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_name:
+          type: string
+        quantity:
+          type: integer
+        subtotal:
+          type: number
+          format: float
+        modifiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemModifier'
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        customer_name:
+          type: string
+        order_type:
+          $ref: '#/components/schemas/OrderType'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethod'
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        total:
+          type: number
+          format: float
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        created_at:
+          type: string
+          format: date-time
+        created_date:
+          type: string
+          format: date
+
+    CreateOrderItemModifierRequest:
+      type: object
+      required: [ingredient_id, action]
+      properties:
+        ingredient_id:
+          type: string
+          format: uuid
+        action:
+          $ref: '#/components/schemas/ModifierAction'
+
+    CreateOrderItemRequest:
+      type: object
+      required: [product_id, quantity]
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+        modifiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateOrderItemModifierRequest'
+
+    CreateOrderRequest:
+      type: object
+      required: [customer_name, order_type, payment_method, items]
+      properties:
+        customer_name:
+          type: string
+          minLength: 1
+        order_type:
+          $ref: '#/components/schemas/OrderType'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethod'
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/CreateOrderItemRequest'
+
+    UpdateOrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+
+    # ── Dashboard ──────────────────────────
+    PaymentSplit:
+      type: object
+      properties:
+        cash:
+          type: number
+          format: float
+        qr:
+          type: number
+          format: float
+
+    TopProduct:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        quantity_sold:
+          type: integer
+        revenue:
+          type: number
+          format: float
+
+    KitchenSummary:
+      type: object
+      properties:
+        pending:
+          type: integer
+        preparing:
+          type: integer
+        finished:
+          type: integer
+
+    DashboardMetrics:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        total_revenue:
+          type: number
+          format: float
+        order_count:
+          type: integer
+        average_ticket:
+          type: number
+          format: float
+        payment_split:
+          $ref: '#/components/schemas/PaymentSplit'
+        kitchen:
+          $ref: '#/components/schemas/KitchenSummary'
+        top_products:
+          type: array
+          items:
+            $ref: '#/components/schemas/TopProduct'
+        stock_alerts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+
+    # ── Stock ──────────────────────────────
+    UpdateStockRequest:
+      type: object
+      required: [stock]
+      properties:
+        stock:
+          type: number
+          format: float
+          minimum: 0
+        note:
+          type: string
+          description: Razón del ajuste manual
+
+    # ── Errors ─────────────────────────────
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+        code:
+          type: string
+
+# ─────────────────────────────────────────
+# PATHS
+# ─────────────────────────────────────────
+paths:
+
+  # ── Auth ──────────────────────────────
+  /api/auth/login:
+    post:
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Credenciales inválidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: Demasiados intentos
+
+  /api/auth/me:
+    get:
+      tags: [auth]
+      summary: Datos del usuario autenticado
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Token inválido o expirado
+
+  # ── Products ──────────────────────────
+  /api/products:
+    get:
+      tags: [products]
+      summary: Listar productos activos (caja)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+
+    post:
+      tags: [products]
+      summary: Crear producto (admin)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '403':
+          description: Rol insuficiente
+
+  /api/products/all:
+    get:
+      tags: [products]
+      summary: Listar todos los productos incluyendo inactivos (admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+        '403':
+          description: Solo admin
+
+  /api/products/{id}:
+    put:
+      tags: [products]
+      summary: Editar producto (admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+
+    delete:
+      tags: [products]
+      summary: Desactivar producto / soft delete (admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Producto desactivado
+
+  # ── Ingredients ───────────────────────
+  /api/ingredients:
+    get:
+      tags: [ingredients]
+      summary: Listar ingredientes con stock actual
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+
+    post:
+      tags: [ingredients]
+      summary: Crear ingrediente (admin)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateIngredientRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+
+  /api/ingredients/{id}:
+    put:
+      tags: [ingredients]
+      summary: Editar ingrediente (admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateIngredientRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+
+  /api/ingredients/alerts:
+    get:
+      tags: [ingredients]
+      summary: Ingredientes con stock bajo el mínimo
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+
+  # ── Orders ────────────────────────────
+  /api/orders:
+    post:
+      tags: [orders]
+      summary: Crear pedido (caja)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Pedido creado. Emite WS order:created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '409':
+          description: Stock insuficiente
+
+  /api/orders/active:
+    get:
+      tags: [orders]
+      summary: Pedidos activos (NEW + PREPARING)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+
+  /api/orders/{id}:
+    get:
+      tags: [orders]
+      summary: Detalle de un pedido
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          description: Pedido no encontrado
+
+  /api/orders/{id}/status:
+    patch:
+      tags: [kitchen]
+      summary: Cambiar estado del pedido (cocina)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderStatusRequest'
+      responses:
+        '200':
+          description: Estado actualizado. Emite WS order:status_changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Transición de estado inválida
+
+  # ── Dashboard ─────────────────────────
+  /api/dashboard/today:
+    get:
+      tags: [dashboard]
+      summary: Métricas del día actual (admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardMetrics'
+        '403':
+          description: Solo admin
+
+  # ── History ───────────────────────────
+  /api/history:
+    get:
+      tags: [history]
+      summary: Pedidos de una fecha específica (admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Formato YYYY-MM-DD
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orders:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  metrics:
+                    $ref: '#/components/schemas/DashboardMetrics'
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+
+  /api/history/dates:
+    get:
+      tags: [history]
+      summary: Fechas con pedidos disponibles (admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: date
+
+  # ── Stock ─────────────────────────────
+  /api/stock:
+    get:
+      tags: [stock]
+      summary: Stock actual de todos los ingredientes (admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+
+  /api/stock/{id}:
+    put:
+      tags: [stock]
+      summary: Ajuste manual de stock (admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStockRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ingredient'
+
+  /api/stock/alerts:
+    get:
+      tags: [stock]
+      summary: Ingredientes con stock crítico (admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+
+  # ── Users ─────────────────────────────
+  /api/users:
+    get:
+      tags: [users]
+      summary: Listar usuarios (admin)
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+    post:
+      tags: [users]
+      summary: Crear usuario (admin)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '409':
+          description: Email ya existe
+
+  /api/users/{id}:
+    put:
+      tags: [users]
+      summary: Editar usuario (admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+    delete:
+      tags: [users]
+      summary: Desactivar usuario (admin)
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Usuario desactivado
