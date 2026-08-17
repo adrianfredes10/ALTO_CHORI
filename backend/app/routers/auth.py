@@ -23,8 +23,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
     if not user.is_active:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Cuenta desactivada",
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cuenta desactivada. Pedile al admin que la reactive.",
         )
 
     token = create_access_token({"sub": str(user.id), "role": user.role.value})

@@ -32,8 +32,19 @@ function loginErrorMessage(error: unknown): string {
     if (!error.response) {
       return 'No hay conexión con el servidor. Verificá que Alto Chori esté abierto en la PC.'
     }
+    const detail = error.response.data?.detail
+    if (typeof detail === 'string' && detail.trim()) {
+      if (error.response.status === 403 || detail.toLowerCase().includes('desactiv')) {
+        return detail
+      }
+    }
     if (error.response.status === 401) {
       return 'Email o contraseña incorrectos.'
+    }
+    if (error.response.status === 403) {
+      return typeof detail === 'string' && detail.trim()
+        ? detail
+        : 'Cuenta desactivada. Pedile al admin que la reactive.'
     }
     if (error.response.status >= 500) {
       return 'Error del servidor. Probá de nuevo en unos segundos.'

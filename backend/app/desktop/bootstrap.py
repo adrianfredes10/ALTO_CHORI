@@ -145,6 +145,30 @@ def _ensure_schema_patches() -> None:
             )
 
 
+def _ensure_active_admin() -> None:
+    """Si no hay ningún admin activo, reactiva el primero que encuentre."""
+    from app.models.user import Role
+
+    db = SessionLocal()
+    try:
+        active_admin = db.scalar(
+            select(User.id).where(User.role == Role.ADMIN, User.is_active.is_(True)).limit(1)
+        )
+        if active_admin:
+            return
+
+        admin = db.scalar(select(User).where(User.role == Role.ADMIN).limit(1))
+        if admin is None:
+            return
+        admin.is_active = True
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def ensure_database() -> None:
     data_dir = settings.data_path
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -158,3 +182,4 @@ def ensure_database() -> None:
     Base.metadata.create_all(bind=engine)
     _ensure_schema_patches()
     _seed_initial_data()
+    _ensure_active_admin()

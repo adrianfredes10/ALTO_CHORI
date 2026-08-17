@@ -24,8 +24,12 @@ export default function UsuariosPage() {
       await api.delete(`/api/users/${id}`)
       toast.success('Usuario desactivado')
       load()
-    } catch {
-      toast.error('Error')
+    } catch (error) {
+      const detail =
+        error && typeof error === 'object' && 'response' in error
+          ? (error as { response?: { data?: { detail?: string } } }).response?.data?.detail
+          : undefined
+      toast.error(typeof detail === 'string' ? detail : 'No se pudo desactivar')
     }
   }
 

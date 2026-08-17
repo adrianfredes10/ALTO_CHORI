@@ -58,10 +58,6 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Alto Chori"
-    },
-    "publish": {
-      "provider": "generic",
-      "url": "https://TU-SERVIDOR.com/alto-chori/releases/"
     }
   }
 }

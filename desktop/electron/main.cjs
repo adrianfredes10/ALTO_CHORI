@@ -315,9 +315,11 @@ function setupAutoUpdater() {
     autoUpdater.quitAndInstall(false, true)
   })
 
-  autoUpdater.on('error', () => {
+  autoUpdater.on('error', (err) => {
     downloading = false
     applying = false
+    // Silencioso en producción; útil para diagnosticar si no aparece el aviso.
+    console.error('[autoUpdater]', err?.message || err)
   })
 
   checkForUpdate()
