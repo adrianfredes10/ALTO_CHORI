@@ -168,7 +168,7 @@ async def create_order(db: Session, data: OrderCreate) -> Order:
         db.rollback()
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=str(exc),
+            detail="No se pudo crear el pedido",
         ) from exc
 
     # 7 & 8. Emit WebSocket events after commit

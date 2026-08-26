@@ -5,12 +5,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
+from app.core.startup import validate_settings
+from app.middleware.security_headers import SecurityHeadersMiddleware
 from app.routers import auth, dashboard, history, ingredients, kitchen, orders, products, stock, users
 from app.websocket.manager import sio
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    validate_settings()
     if settings.is_desktop:
         from app.desktop.bootstrap import ensure_database
 
@@ -20,6 +23,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="Alto Chori API", version="1.0.0", lifespan=lifespan)
 
+app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,

@@ -11,7 +11,7 @@ def require_roles(roles: List[Role]):
         if current_user.role not in roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Insufficient permissions",
+                detail="No tenés permisos para esta acción",
             )
         return current_user
 

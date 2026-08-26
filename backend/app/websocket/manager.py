@@ -1,8 +1,12 @@
 import socketio
 
+from app.core.config import settings
 from app.core.security import decode_token
 
-sio = socketio.AsyncServer(async_mode="asgi", cors_allowed_origins="*")
+sio = socketio.AsyncServer(
+    async_mode="asgi",
+    cors_allowed_origins="*" if settings.is_desktop else settings.cors_origins,
+)
 
 ROOM_ALL = "room:all"
 ROLE_ROOMS: dict[str, list[str]] = {
