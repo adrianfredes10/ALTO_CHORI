@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -21,6 +22,17 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+
+    @model_validator(mode="after")
+    def validate_server_secrets(self) -> "Settings":
+        if self.is_desktop:
+            return self
+        if not self.SECRET_KEY or len(self.SECRET_KEY) < 32:
+            raise ValueError(
+                "SECRET_KEY es obligatorio en modo servidor (mínimo 32 caracteres). "
+                "Configuralo en .env o variables de entorno."
+            )
+        return self
 
     @property
     def is_desktop(self) -> bool:

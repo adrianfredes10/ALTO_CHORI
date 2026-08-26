@@ -97,10 +97,11 @@ export default function LoginPage() {
           className="login-panel space-y-4 rounded-2xl border border-border/80 bg-card/90 backdrop-blur-sm px-5 py-6 sm:px-6 shadow-[0_20px_50px_-28px_rgba(0,0,0,0.45)]"
         >
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <label htmlFor="login-email" className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
               Email
             </label>
             <input
+              id="login-email"
               {...register('email')}
               type="email"
               autoComplete="email"
@@ -113,10 +114,11 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            <label htmlFor="login-password" className="block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
               Contraseña
             </label>
             <input
+              id="login-password"
               {...register('password')}
               type="password"
               autoComplete="current-password"

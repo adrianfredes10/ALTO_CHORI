@@ -13,7 +13,7 @@ class OrderItemModifierIn(BaseModel):
 
 class OrderItemIn(BaseModel):
     product_id: uuid.UUID
-    quantity: int
+    quantity: int = Field(ge=1, le=100)
     modifiers: list[OrderItemModifierIn] = []
 
 
@@ -52,10 +52,10 @@ class OrderOut(BaseModel):
 
 
 class OrderCreate(BaseModel):
-    customer_name: str = Field(..., min_length=1)
+    customer_name: str = Field(..., min_length=1, max_length=120)
     order_type: OrderType
     payment_method: PaymentMethod
-    items: list[OrderItemIn]
+    items: list[OrderItemIn] = Field(..., min_length=1, max_length=50)
 
 
 class OrderStatusUpdate(BaseModel):
